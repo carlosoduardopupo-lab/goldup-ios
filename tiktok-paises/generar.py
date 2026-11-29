@@ -95,43 +95,130 @@ def palabras_marcadas(texto):
 
 
 # ---------------------------------------------------------------- 1. fotos
-def descargar_foto(escena, i, carpeta, usadas):
-    foto, meta_ruta = carpeta / f"foto_{i:02d}.jpg", carpeta / f"foto_{i:02d}.json"
-    if foto.exists() and meta_ruta.exists():
-        meta = json.loads(meta_ruta.read_text(encoding="utf-8"))
-        if meta.get("buscar") == escena["buscar"]:
-            usadas.add(meta.get("id"))
-            return meta
+# Solo fotos reales: se descartan imágenes generadas con IA, renders, mapas, dibujos...
+NO_IA = re.compile(
+    r"\b(ai|a\.i\.)[- ]?(generated|art|image|created)|generated (by|with) (ai|artificial)|"
+    r"artificial intelligence|inteligencia artificial|midjourney|dall[-·\s]?e|stable ?diffusion|"
+    r"firefly|generative|text-to-image|PD-algorithm|neural network", re.I)
+NO_FOTO = re.compile(
+    r"\b(map|mapa|flag|bandera|coat of arms|logo|diagram|chart|drawing|illustration|"
+    r"vector|render(ing)?|3d|cgi|clip ?art|cartoon|painting|poster|stamp|banknote|coin|"
+    r"screenshot|infographic)s?\b", re.I)
+HEADERS_WIKI = {"User-Agent": "tiktok-paises/1.0 (generador de videos educativos)"}
+
+
+def sin_html(t):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", t or "")).strip()
+
+
+def es_valida(*textos):
+    t = " | ".join(textos)
+    return not NO_IA.search(t) and not NO_FOTO.search(t)
+
+
+def buscar_wikimedia(consulta, usadas):
+    """Wikimedia Commons: fotos documentales reales del lugar, con licencia libre."""
+    r = requests.get("https://commons.wikimedia.org/w/api.php", headers=HEADERS_WIKI, timeout=30, params={
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": f"{consulta} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 40,
+        "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata|commonmetadata",
+        "iiurlwidth": 2560})
+    r.raise_for_status()
+    paginas = sorted(r.json().get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
+    validas = []
+    for p in paginas:
+        info = (p.get("imageinfo") or [{}])[0]
+        md = {k: v.get("value", "") for k, v in (info.get("extmetadata") or {}).items()}
+        titulo = p["title"]
+        if p["pageid"] in usadas or info.get("mime") != "image/jpeg":
+            continue
+        if min(info.get("width", 0), info.get("height", 0)) < 1000:
+            continue
+        if not es_valida(titulo, md.get("Categories", ""), sin_html(md.get("ImageDescription")),
+                         md.get("LicenseShortName", ""), md.get("Credit", "")):
+            continue
+        camara = any(m.get("name") in ("Make", "Model") for m in info.get("commonmetadata") or [])
+        validas.append((camara, {
+            "id": p["pageid"], "descarga": info.get("thumburl") or info["url"],
+            "fuente": "Wikimedia Commons", "titulo": titulo.removeprefix("File:"),
+            "autor": sin_html(md.get("Artist")) or "autor desconocido",
+            "licencia": md.get("LicenseShortName", ""), "licencia_url": md.get("LicenseUrl", ""),
+            "url": info.get("descriptionurl", "")}))
+    # entre las 10 más relevantes, preferir las que tienen datos EXIF de cámara (foto real)
+    con_camara = [m for c, m in validas[:10] if c]
+    return con_camara[0] if con_camara else (validas[0][1] if validas else None)
+
+
+def buscar_pexels(consulta, usadas):
     clave = os.environ.get("PEXELS_API_KEY")
     if not clave:
-        sys.exit("Falta PEXELS_API_KEY en el archivo .env")
-    r = requests.get("https://api.pexels.com/v1/search",
-                     headers={"Authorization": clave},
-                     params={"query": escena["buscar"], "orientation": "portrait", "per_page": 15},
-                     timeout=30)
+        print("  (sin PEXELS_API_KEY en .env: no se busca en Pexels)")
+        return None
+    r = requests.get("https://api.pexels.com/v1/search", headers={"Authorization": clave}, timeout=30,
+                     params={"query": consulta, "orientation": "portrait", "per_page": 30})
     r.raise_for_status()
-    fotos = r.json().get("photos", [])
-    if not fotos:
-        sys.exit(f"Pexels no encontró nada para '{escena['buscar']}'. Cambia el campo 'buscar'.")
-    elegida = next((f for f in fotos if f["id"] not in usadas), fotos[0])
-    usadas.add(elegida["id"])
-    img = requests.get(elegida["src"]["original"] + "?auto=compress&cs=tinysrgb&h=2400", timeout=60)
-    img.raise_for_status()
-    foto.write_bytes(img.content)
-    meta = {"id": elegida["id"], "buscar": escena["buscar"],
-            "autor": elegida["photographer"], "autor_url": elegida["photographer_url"],
-            "url": elegida["url"]}
+    for f in r.json().get("photos", []):
+        if f["id"] in usadas or not es_valida(f.get("alt") or "", f.get("url", "")):
+            continue
+        return {"id": f["id"], "descarga": f["src"]["original"] + "?auto=compress&cs=tinysrgb&h=2400",
+                "fuente": "Pexels", "titulo": f.get("alt") or "", "autor": f["photographer"],
+                "autor_url": f["photographer_url"], "licencia": "Licencia de Pexels",
+                "licencia_url": "https://www.pexels.com/license/", "url": f["url"]}
+    return None
+
+
+def descargar_foto(escena, i, carpeta, usadas):
+    foto, meta_ruta = carpeta / f"foto_{i:02d}.jpg", carpeta / f"foto_{i:02d}.json"
+    clave_cache = {"buscar": escena.get("buscar"), "foto": escena.get("foto"), "fuente_pedida": escena.get("fuente")}
+    if foto.exists() and meta_ruta.exists():
+        meta = json.loads(meta_ruta.read_text(encoding="utf-8"))
+        if all(meta.get(k) == v for k, v in clave_cache.items()):
+            usadas.add(meta.get("id"))
+            return meta
+
+    if escena.get("foto"):  # foto elegida a mano: ruta local o URL
+        origen = escena["foto"]
+        meta = {"id": origen, "fuente": "manual", "autor": escena.get("credito", "(añade 'credito' en el JSON)"),
+                "url": origen if origen.startswith("http") else ""}
+        if origen.startswith("http"):
+            r = requests.get(origen, headers=HEADERS_WIKI, timeout=60)
+            r.raise_for_status()
+            foto.write_bytes(r.content)
+        else:
+            foto.write_bytes((RAIZ / origen).read_bytes())
+    else:
+        fuentes = {"wikimedia": buscar_wikimedia, "pexels": buscar_pexels}
+        orden = [escena["fuente"]] if escena.get("fuente") else ["wikimedia", "pexels"]
+        meta = None
+        for nombre in orden:
+            meta = fuentes[nombre](escena["buscar"], usadas)
+            if meta:
+                break
+        if not meta:
+            sys.exit(f"No hay foto real válida para '{escena['buscar']}'. Cambia 'buscar' o usa 'foto'.")
+        r = requests.get(meta.pop("descarga"), headers=HEADERS_WIKI, timeout=60)
+        r.raise_for_status()
+        foto.write_bytes(r.content)
+    meta.update(clave_cache)
+    usadas.add(meta["id"])
     meta_ruta.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"  foto {i}: {meta['autor']} — {escena['buscar']}")
+    print(f"  foto {i}: {meta['fuente']} — {meta['autor']}")
     return meta
 
 
-def guardar_creditos(metas, escenas, carpeta, pais):
-    lineas = [f"Fotos del vídeo sobre {pais} (Pexels — https://www.pexels.com)", ""]
-    for i, (m, e) in enumerate(zip(metas, escenas), 1):
-        lineas.append(f"Escena {i}: foto de {m['autor']} ({m['autor_url']}) — {m['url']}")
+def guardar_creditos(metas, carpeta, pais):
+    lineas = [f"Créditos de las fotos del vídeo sobre {pais}", ""]
+    for i, m in enumerate(metas, 1):
+        linea = f"Escena {i}: {m.get('titulo') or 'foto'} — {m['autor']} ({m['fuente']}"
+        linea += f", {m['licencia']})" if m.get("licencia") else ")"
+        lineas.append(linea)
+        for k in ("url", "licencia_url"):
+            if m.get(k):
+                lineas.append(f"    {m[k]}")
+    lineas += ["", "Texto corto para la descripción de TikTok:",
+               "Fotos: " + "; ".join(f"{m['autor']}" + (f" ({m['licencia']})" if m.get("licencia") else "")
+                                     for m in metas)]
     (carpeta / "creditos.txt").write_text("\n".join(lineas) + "\n", encoding="utf-8")
-
 
 # ---------------------------------------------------------------- 2. voz
 async def _tts(texto, mp3):
@@ -362,10 +449,10 @@ def main():
     carpeta = RAIZ / "salida" / nombre
     carpeta.mkdir(parents=True, exist_ok=True)
 
-    print("1) Fotos de Pexels")
+    print("1) Fotos reales (Wikimedia Commons / Pexels)")
     usadas = set()
     metas = [descargar_foto(e, i, carpeta, usadas) for i, e in enumerate(escenas, 1)]
-    guardar_creditos(metas, escenas, carpeta, pais)
+    guardar_creditos(metas, carpeta, pais)
 
     print("2) Voz en off")
     voces = [generar_voz(e, i, carpeta) for i, e in enumerate(escenas, 1)]

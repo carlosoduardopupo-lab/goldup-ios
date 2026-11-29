@@ -1,0 +1,39 @@
+{
+  "pais": "Afganistán",
+  "escenas": [
+    {
+      "tipo": "gancho",
+      "texto": "*6 datos* sobre Afganistán que casi nadie conoce",
+      "buscar": "Afghanistan mountains"
+    },
+    {
+      "texto": "No tiene salida al mar, pero sus montañas del Hindu Kush superan los *7.000 metros*",
+      "buscar": "Hindu Kush mountains"
+    },
+    {
+      "texto": "Fue el corazón de la *Ruta de la Seda*, el gran cruce entre Oriente y Occidente",
+      "buscar": "desert caravan camels"
+    },
+    {
+      "texto": "En Bamiyán había Budas gigantes de hasta *55 metros*. Fueron destruidos en *2001*",
+      "buscar": "Bamiyan Buddhas"
+    },
+    {
+      "texto": "En Badajshán se extrae *lapislázuli* desde hace más de *6.000 años*",
+      "buscar": "lapis lazuli"
+    },
+    {
+      "texto": "Sus idiomas oficiales son el *pastún* y el *dari*",
+      "buscar": "Kabul city"
+    },
+    {
+      "texto": "Los talibanes gobiernan desde *agosto de 2021*, y solo *Rusia* los reconoce oficialmente",
+      "buscar": "Kabul Afghanistan street"
+    },
+    {
+      "tipo": "cierre",
+      "texto": "¿Qué país hago después? *Déjalo en los comentarios*",
+      "buscar": "world map"
+    }
+  ]
+}

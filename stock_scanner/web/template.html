@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ofertas de compra</title>
-<meta name="claude:search" content="Escáner de oportunidades de compra para una lista de 25 acciones grandes de EE. UU. Clasifica cada acción como súper oferta, oferta o sin oferta según el potencial hasta el precio objetivo de los analistas, la recomendación media y el beneficio. Cada fila muestra el precio actual frente al objetivo como una barra, con umbrales ajustables y ficha desplegable por acción. Tiene dos pestañas abajo: Acciones, y Opciones con una tabla de índice, capitalización, si es opcionable, recomendación y precio objetivo. Parecido a un screener de acciones tipo Finviz en formato móvil.">
+<meta name="claude:search" content="Escáner de oportunidades de compra para una lista de 25 acciones grandes de EE. UU. Clasifica cada acción como súper oferta, oferta o sin oferta según el potencial hasta el precio objetivo de los analistas, la recomendación media y el beneficio. Cada fila muestra el precio actual frente al objetivo como una barra, con umbrales ajustables y ficha desplegable por acción. Tiene dos pestañas abajo: Acciones, y Opciones con la lista de tickers etiquetados y coloreados de compra fuerte a venta fuerte según la recomendación de los analistas. Parecido a un screener de acciones tipo Finviz en formato móvil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -98,6 +98,21 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 .ixm,.sm{display:none}
 .ixm{font:400 12px Inter,sans-serif;color:var(--mute);white-space:normal}
 .soon{padding:40px 0 60px;max-width:60ch}
+.r1{--c:#0f7a3d;--t:#fff}.r2{--c:#7dd9a0;--t:#0b0b0b}.r3{--c:#c9c9c9;--t:#0b0b0b}.r4{--c:#f4a29a;--t:#0b0b0b}.r5{--c:#b42318;--t:#fff}
+.rbar{display:flex;height:40px;border-radius:8px;overflow:hidden;border:1px solid #0b0b0b;background:#fff}
+.rbar div{background:var(--c);color:var(--t);display:flex;align-items:center;justify-content:center;font:700 16px "Space Grotesk",sans-serif;min-width:30px}
+.rleg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px}
+.rleg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rleg i{width:12px;height:12px;border-radius:3px;background:var(--c);border:1px solid #0b0b0b}
+.rl{list-style:none;margin:16px 0 0;padding:0}
+.rh{font:700 15px Inter,sans-serif;padding:14px 0 6px;border-bottom:2px solid var(--c);display:flex;justify-content:space-between}
+.rh span{color:var(--mute);font-weight:500}
+.ri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0 10px 12px;border-bottom:1px solid var(--line);border-left:6px solid var(--c)}
+.ri .tk{font-size:18px}
+.ri .meta{grid-column:1;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ri .chip{grid-row:1/3;grid-column:2;text-align:right}
+.chip b{display:inline-block;background:var(--c);color:var(--t);font:600 14px Inter,sans-serif;padding:5px 10px;border-radius:6px;white-space:nowrap}
+.chip small{display:block;font-size:13px;color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
 .soon h2{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
 .soon p{color:var(--mute);margin:0}
 @media(max-width:600px){.ixc,.lg{display:none}.ixm,.sm{display:block}.ot th,.ot td{padding:8px 5px;font-size:13px}.ot td.tk{font-size:14px}#critTxt{display:none}.count{padding:10px}.count span{font-size:13px}.row>button{grid-template-columns:6.6em minmax(0,1fr) 4.9em;gap:4px 10px}.pz span+span{display:none}.up{font-size:18px}.tk{font-size:17px}}
@@ -152,15 +167,11 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 </main>
 </section>
 <section id="v-opciones" hidden>
-  <header class="top"><div class="wrap"><h1>Opciones</h1><p class="sub">Index, Market Cap, si es opcionable, Recom y Target Price de cada ticker.</p>
-    <div class="counts"><div class="count s"><b id="oOp">0</b><span>Opcionables</span></div><div class="count"><b id="oRcN">0</b><span>Recom ≤ 2</span></div><div class="count"><b id="oDj">0</b><span>En el DJIA</span></div></div></div></header>
+  <header class="top"><div class="wrap"><h1>Opciones</h1><p class="sub">Recomendación de los analistas para cada ticker, de compra fuerte a venta fuerte.</p>
+    <div class="rbar" id="rbar" aria-label="Reparto de recomendaciones"></div>
+    <div class="rleg" id="rleg"></div></div></header>
   <main class="wrap">
-    <div class="tabs" role="group" aria-label="Ordenar por"><span style="font-size:14px;color:var(--mute);align-self:center">Ordenar:</span>
-      <button class="tab" id="os-mc" data-os="mc" aria-pressed="true">Market Cap</button>
-      <button class="tab" id="os-rc" data-os="rc" aria-pressed="false">Recom</button>
-      <button class="tab" id="os-t" data-os="t" aria-pressed="false">Ticker</button>
-    </div>
-    <div class="scroll"><table class="ot"><thead><tr><th>Ticker</th><th class="ixc">Index</th><th class="r">Market Cap</th><th><span class="lg">Opcionable</span><span class="sm">Opc.</span></th><th class="r">Recom</th><th class="r">Target Price</th></tr></thead><tbody id="otb"></tbody></table></div>
+    <ol class="rl" id="rlist"></ol>
     <p class="foot" id="ofoot"></p>
   </main>
 </section>
@@ -235,15 +246,17 @@ function render(){
   document.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
   document.querySelectorAll("[data-ix]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ix===crit.ix));
 }
-let osort=store.get("ofertas.osort")||"mc";
+const RT=[["Compra fuerte",1.5],["Compra",2.5],["Neutro",3.5],["Venta",4.5],["Venta fuerte",9]];
+const rate=rc=>rc==null?-1:RT.findIndex(x=>rc<=x[1]);
 function renderOpt(){
-  const rows=data.rows.slice().sort((a,b)=>osort==="t"?a.t.localeCompare(b.t):osort==="rc"?((a.rc??9)-(b.rc??9)):((b.mc??0)-(a.mc??0)));
-  $("otb").innerHTML=rows.map(r=>`<tr><td class="tk"><b>${esc(r.t)}</b><span class="ixm">${esc((r.ix||[]).join(", ")||"—")}</span></td><td class="ix ixc">${esc((r.ix||[]).join(", ")||"—")}</td><td class="r">${big(r.mc)}</td><td>${r.op==null?'<span class="no">—</span>':r.op?'<span class="yes">Sí</span>':'<span class="no">No</span>'}</td><td class="r">${dec(r.rc)}</td><td class="r">${usd(r.tp)}</td></tr>`).join("");
-  $("oOp").textContent=rows.filter(r=>r.op).length;$("oRcN").textContent=rows.filter(r=>r.rc!=null&&r.rc<=2).length;$("oDj").textContent=rows.filter(r=>(r.ix||[]).includes("DJIA")).length;
-  $("ofoot").textContent=`Datos de Finviz del ${data.date}. Opcionable según el campo Option/Short de Finviz.`;
-  document.querySelectorAll("[data-os]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.os===osort));
+  const rows=data.rows.slice().sort((a,b)=>(a.rc??9)-(b.rc??9));
+  const groups=RT.map((x,k)=>({k,name:x[0],rows:rows.filter(r=>rate(r.rc)===k)}));
+  const tot=rows.filter(r=>r.rc!=null).length||1;
+  $("rbar").innerHTML=groups.filter(g=>g.rows.length).map(g=>`<div class="r${g.k+1}" style="flex:${g.rows.length}" title="${g.name}">${g.rows.length}</div>`).join("");
+  $("rleg").innerHTML=groups.map(g=>`<span class="r${g.k+1}"><i></i>${g.name} ${g.rows.length}</span>`).join("");
+  $("rlist").innerHTML=groups.filter(g=>g.rows.length).map(g=>`<li class="r${g.k+1}"><div class="rh">${g.name}<span>${g.rows.length} ${g.rows.length===1?"ticker":"tickers"}</span></div><ol class="rl" style="margin:0">${g.rows.map(r=>`<li class="ri r${g.k+1}"><span class="tk">${esc(r.t)}</span><span class="chip"><b>${g.name}</b><small>Recom ${dec(r.rc)}</small></span><span class="meta">${esc((r.ix||[]).join(", ")||"—")} · ${big(r.mc)} · objetivo ${usd(r.tp)} · ${r.op?"opcionable":r.op===false?"no opcionable":"—"}</span></li>`).join("")}</ol></li>`).join("");
+  $("ofoot").textContent=`Datos de Finviz del ${data.date}. Escala Recom: 1 compra fuerte, 2 compra, 3 neutro, 4 venta, 5 venta fuerte. Cortes: ≤ 1,5 compra fuerte · ≤ 2,5 compra · ≤ 3,5 neutro · ≤ 4,5 venta · resto venta fuerte.`;
 }
-document.querySelectorAll("[data-os]").forEach(b=>b.addEventListener("click",()=>{osort=b.dataset.os;store.set("ofertas.osort",osort);renderOpt();}));
 function save(){store.set("ofertas.crit",crit);render();}
 for(const k of["sUp","sRc","oUp","oRc"])$(k).addEventListener("input",e=>{crit[k]=+e.target.value;if(k==="sUp"&&crit.sUp<crit.oUp)crit.oUp=crit.sUp;if(k==="oUp"&&crit.oUp>crit.sUp)crit.sUp=crit.oUp;if(k==="sRc"&&crit.sRc>crit.oRc)crit.oRc=crit.sRc;if(k==="oRc"&&crit.oRc<crit.sRc)crit.sRc=crit.oRc;save();});
 $("inc").addEventListener("change",e=>{crit.inc=e.target.checked;save();});

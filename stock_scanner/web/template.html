@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ofertas de compra</title>
-<meta name="claude:search" content="Escáner de oportunidades de compra para una lista de 25 acciones grandes de EE. UU. Clasifica cada acción como súper oferta, oferta o sin oferta según el potencial hasta el precio objetivo de los analistas, la recomendación media y el beneficio. Cada fila muestra el precio actual frente al objetivo como una barra, con umbrales ajustables y ficha desplegable por acción. Parecido a un screener de acciones tipo Finviz en formato móvil.">
+<meta name="claude:search" content="Escáner de oportunidades de compra para una lista de 25 acciones grandes de EE. UU. Clasifica cada acción como súper oferta, oferta o sin oferta según el potencial hasta el precio objetivo de los analistas, la recomendación media y el beneficio. Cada fila muestra el precio actual frente al objetivo como una barra, con umbrales ajustables y ficha desplegable por acción. Tiene dos pestañas abajo, Acciones y Opciones; la de opciones está pendiente de definir. Parecido a un screener de acciones tipo Finviz en formato móvil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -24,7 +24,7 @@ h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
 .top{background:var(--mint);color:#0b0b0b;padding:28px 0 22px}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
 .sub{margin:0 0 18px;font-size:15px;max-width:60ch}
-.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .count{background:#fff;border-radius:10px;padding:12px 14px;border:1px solid #0b0b0b}
 .count b{display:block;font:700 clamp(28px,5vw,40px)/1 "Space Grotesk",sans-serif}
 .count span{font-size:14px}
@@ -47,7 +47,7 @@ input[type=range]{width:100%;height:44px;accent-color:#2f9e64}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 .row{border-bottom:1px solid var(--line)}
-.row>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.6em;gap:4px 14px;align-items:center;width:100%;padding:12px 6px;cursor:pointer}
+.row>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:7em minmax(0,1fr) 5.6em;gap:4px 14px;align-items:center;width:100%;padding:12px 6px;cursor:pointer}
 .row>button:hover{background:var(--panel)}
 .row.s{background:color-mix(in srgb,var(--mint) 38%,var(--bg))}
 .row.o{background:var(--mint2)}
@@ -78,11 +78,23 @@ input[type=range]{width:100%;height:44px;accent-color:#2f9e64}
 .paste summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 textarea{width:100%;min-height:140px;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink)}
 .msg{font-size:14px;margin:8px 0 14px;min-height:1.4em}
-@media(max-width:600px){.row>button{grid-template-columns:4.6em minmax(0,1fr) 4.8em;gap:4px 10px}.up{font-size:18px}.tk{font-size:17px}}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding:6px max(16px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
+.nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;color:var(--mute);text-decoration:none;font:600 13px Inter,sans-serif;border-radius:10px}
+.nav a svg{width:24px;height:24px}
+.nav a[aria-current=page]{color:var(--ink)}
+.nav a[aria-current=page] svg{color:#2f9e64}
+.nav a:focus-visible{outline:3px solid #2f9e64;outline-offset:-3px}
+[hidden]{display:none!important}
+.soon{padding:40px 0 60px;max-width:60ch}
+.soon h2{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+.soon p{color:var(--mute);margin:0}
+@media(max-width:600px){#critTxt{display:none}.count{padding:10px}.count span{font-size:13px}.row>button{grid-template-columns:6.6em minmax(0,1fr) 4.9em;gap:4px 10px}.pz span+span{display:none}.up{font-size:18px}.tk{font-size:17px}}
 @media(prefers-reduced-motion:no-preference){.gap{transition:width .35s ease,left .35s ease}}
 </style>
 </head>
 <body>
+<section id="v-acciones">
 <header class="top">
   <div class="wrap">
     <h1 id="title">Oportunidades de compra</h1>
@@ -127,6 +139,15 @@ textarea{width:100%;min-height:140px;font:14px/1.4 ui-monospace,monospace;border
     <p class="msg" id="msg" role="status"></p>
   </details>
 </main>
+</section>
+<section id="v-opciones" hidden>
+  <header class="top"><div class="wrap"><h1>Opciones</h1><p class="sub" style="margin:0">Esta pestaña tendrá su propio análisis, distinto del de acciones.</p></div></header>
+  <main class="wrap"><div class="soon"><h2>Pendiente de definir</h2><p>Aún no hay criterios para opciones. Cuando estén definidos, aquí aparecerán las oportunidades de opciones de los mismos 25 tickers.</p></div></main>
+</section>
+<nav class="nav" aria-label="Secciones">
+  <a href="#acciones" id="nav-acciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Acciones</a>
+  <a href="#opciones" id="nav-opciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Opciones</a>
+</nav>
 <script>
 {
 const BASE={date:"7 dic 2026",rows:__DATA__};
@@ -138,7 +159,7 @@ let view=store.get("ofertas.view")||"deals";
 let data=store.get("ofertas.data")||BASE;
 const open=new Set();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const big=v=>v==null?"—":(Math.abs(v)>=1e12?(v/1e12).toFixed(2)+" T":Math.abs(v)>=1e9?(v/1e9).toFixed(1)+" B":(v/1e6).toFixed(0)+" M")+" $";
+const big=v=>{if(v==null)return"—";const f=(x,d)=>x.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});const a=Math.abs(v);return"$"+(a>=1e12?f(v/1e12,2)+" T":a>=1e9?f(v/1e9,1)+" B":f(v/1e6,0)+" M");};
 const usd=v=>v==null?"—":"$"+v.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=(v,d=1)=>v==null?"—":v.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d})+" %";
 const dec=(v,d=2)=>v==null?"—":v.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -212,6 +233,9 @@ function parseCSV(txt){
 $("load").addEventListener("click",()=>{try{const rows=parseCSV($("csv").value);if(!rows.length)throw new Error("No hay filas");const d=new Date();data={date:d.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"}),rows};store.set("ofertas.data",data);$("msg").textContent=`Cargados ${rows.length} tickers.`;render();}catch(e){$("msg").textContent="No se pudo leer: "+e.message;}});
 $("orig").addEventListener("click",()=>{data=BASE;store.del("ofertas.data");$("msg").textContent="Datos originales restaurados.";render();});
 render();
+function route(){const v=location.hash==="#opciones"?"opciones":"acciones";$("v-acciones").hidden=v!=="acciones";$("v-opciones").hidden=v!=="opciones";$("nav-acciones").toggleAttribute("aria-current",false);$("nav-opciones").toggleAttribute("aria-current",false);$("nav-"+v).setAttribute("aria-current","page");}
+addEventListener("hashchange",()=>{route();scrollTo(0,0);});
+route();
 }
 </script>
 </body>

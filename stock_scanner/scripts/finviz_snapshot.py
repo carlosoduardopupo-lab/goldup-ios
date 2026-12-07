@@ -1,6 +1,6 @@
 import csv, html, json, re, subprocess, sys, time, datetime
 TICKERS = "AAPL GOOGL GOOG MSFT NVDA AMZN META AVGO TSLA WMT MU AMD COST CSCO PLTR PANW INTC AMGN CRWD TXN AMAT NFLX LIN LRCX GILD".split()
-FIELDS = ["Index","Market Cap","Recom","Income","Price","Target Price","Book/sh","Insider Own","ROIC"]
+FIELDS = ["Index","Market Cap","Recom","Income","Price","Target Price","Book/sh","Insider Own","ROIC","Option/Short"]
 rawdir, outdir = sys.argv[1], sys.argv[2]
 pair = re.compile(r'snapshot-td-label">(.*?)</div>.*?snapshot-td-content">(.*?)</div>', re.S)
 rows, errors = [], []

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ofertas de compra</title>
-<meta name="claude:search" content="Escáner de oportunidades de compra para una lista de 25 acciones grandes de EE. UU. Clasifica cada acción como súper oferta, oferta o sin oferta según el potencial hasta el precio objetivo de los analistas, la recomendación media y el beneficio. Cada fila muestra el precio actual frente al objetivo como una barra, con umbrales ajustables y ficha desplegable por acción. Tiene dos pestañas abajo, Acciones y Opciones; la de opciones está pendiente de definir. Parecido a un screener de acciones tipo Finviz en formato móvil.">
+<meta name="claude:search" content="Escáner de oportunidades de compra para una lista de 25 acciones grandes de EE. UU. Clasifica cada acción como súper oferta, oferta o sin oferta según el potencial hasta el precio objetivo de los analistas, la recomendación media y el beneficio. Cada fila muestra el precio actual frente al objetivo como una barra, con umbrales ajustables y ficha desplegable por acción. Tiene dos pestañas abajo: Acciones, y Opciones con una tabla de índice, capitalización, si es opcionable, recomendación y precio objetivo. Parecido a un screener de acciones tipo Finviz en formato móvil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -86,10 +86,21 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 .nav a[aria-current=page] svg{color:#2f9e64}
 .nav a:focus-visible{outline:3px solid #2f9e64;outline-offset:-3px}
 [hidden]{display:none!important}
+.scroll{overflow-x:auto;margin:6px 0 0}
+.ot{width:100%;border-collapse:collapse;border-top:2px solid var(--ink);font-variant-numeric:tabular-nums}
+.ot th{text-align:left;font:600 13px Inter,sans-serif;color:var(--mute);padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ot td{padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ot .r{text-align:right}
+.ot td.tk{font-size:16px}
+.ot .yes{background:var(--mint);color:#0b0b0b;font:600 12.5px Inter,sans-serif;padding:2px 8px;border-radius:4px}
+.ot .no{color:var(--mute);font-size:13px}
+.ot .ix{font-size:13px;color:var(--mute)}
+.ixm,.sm{display:none}
+.ixm{font:400 12px Inter,sans-serif;color:var(--mute);white-space:normal}
 .soon{padding:40px 0 60px;max-width:60ch}
 .soon h2{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
 .soon p{color:var(--mute);margin:0}
-@media(max-width:600px){#critTxt{display:none}.count{padding:10px}.count span{font-size:13px}.row>button{grid-template-columns:6.6em minmax(0,1fr) 4.9em;gap:4px 10px}.pz span+span{display:none}.up{font-size:18px}.tk{font-size:17px}}
+@media(max-width:600px){.ixc,.lg{display:none}.ixm,.sm{display:block}.ot th,.ot td{padding:8px 5px;font-size:13px}.ot td.tk{font-size:14px}#critTxt{display:none}.count{padding:10px}.count span{font-size:13px}.row>button{grid-template-columns:6.6em minmax(0,1fr) 4.9em;gap:4px 10px}.pz span+span{display:none}.up{font-size:18px}.tk{font-size:17px}}
 @media(prefers-reduced-motion:no-preference){.gap{transition:width .35s ease,left .35s ease}}
 </style>
 </head>
@@ -133,7 +144,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
   <p class="foot" id="foot"></p>
   <details class="paste">
     <summary>Actualizar datos (pegar CSV de Finviz)</summary>
-    <p style="font-size:14px;margin:0 0 8px">Columnas: Ticker, Index, Market Cap, Recom, Income, Price, Target Price, Book/sh, Insider Own, ROIC. Los cambios solo se guardan en este navegador.</p>
+    <p style="font-size:14px;margin:0 0 8px">Columnas: Ticker, Index, Market Cap, Recom, Income, Price, Target Price, Book/sh, Insider Own, ROIC, Option/Short. Los cambios solo se guardan en este navegador.</p>
     <textarea id="csv" spellcheck="false" placeholder="Ticker,Index,Market Cap,Recom,Income,Price,Target Price,Book/sh,Insider Own,ROIC"></textarea>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="reset" id="load">Cargar datos</button><button class="reset" id="orig">Volver a los datos originales</button></div>
     <p class="msg" id="msg" role="status"></p>
@@ -141,8 +152,17 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 </main>
 </section>
 <section id="v-opciones" hidden>
-  <header class="top"><div class="wrap"><h1>Opciones</h1><p class="sub" style="margin:0">Esta pestaña tendrá su propio análisis, distinto del de acciones.</p></div></header>
-  <main class="wrap"><div class="soon"><h2>Pendiente de definir</h2><p>Aún no hay criterios para opciones. Cuando estén definidos, aquí aparecerán las oportunidades de opciones de los mismos 25 tickers.</p></div></main>
+  <header class="top"><div class="wrap"><h1>Opciones</h1><p class="sub">Index, Market Cap, si es opcionable, Recom y Target Price de cada ticker.</p>
+    <div class="counts"><div class="count s"><b id="oOp">0</b><span>Opcionables</span></div><div class="count"><b id="oRcN">0</b><span>Recom ≤ 2</span></div><div class="count"><b id="oDj">0</b><span>En el DJIA</span></div></div></div></header>
+  <main class="wrap">
+    <div class="tabs" role="group" aria-label="Ordenar por"><span style="font-size:14px;color:var(--mute);align-self:center">Ordenar:</span>
+      <button class="tab" id="os-mc" data-os="mc" aria-pressed="true">Market Cap</button>
+      <button class="tab" id="os-rc" data-os="rc" aria-pressed="false">Recom</button>
+      <button class="tab" id="os-t" data-os="t" aria-pressed="false">Ticker</button>
+    </div>
+    <div class="scroll"><table class="ot"><thead><tr><th>Ticker</th><th class="ixc">Index</th><th class="r">Market Cap</th><th><span class="lg">Opcionable</span><span class="sm">Opc.</span></th><th class="r">Recom</th><th class="r">Target Price</th></tr></thead><tbody id="otb"></tbody></table></div>
+    <p class="foot" id="ofoot"></p>
+  </main>
 </section>
 <nav class="nav" aria-label="Secciones">
   <a href="#acciones" id="nav-acciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Acciones</a>
@@ -150,7 +170,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 </nav>
 <script>
 {
-const BASE={date:"7 dic 2026",rows:[{"t":"AAPL","n":"Apple Inc","ix":["DJIA","NDX","S&P 500"],"mc":5078420000000.0,"p":349.46,"tp":349.49,"rc":2.2,"inc":132180000000.0,"bk":7.71,"ins":0.12,"roic":71.95},{"t":"GOOGL","n":"Alphabet Inc","ix":["DJIA","NDX","S&P 500"],"mc":3517170000000.0,"p":287.75,"tp":388.98,"rc":1.33,"inc":235310000000.0,"bk":53.65,"ins":52.15,"roic":28.67},{"t":"GOOG","n":"Alphabet Inc","ix":["NDX","S&P 500"],"mc":3471090000000.0,"p":283.98,"tp":389.21,"rc":1.34,"inc":235310000000.0,"bk":53.65,"ins":58.01,"roic":28.67},{"t":"MSFT","n":"Microsoft Corp","ix":["DJIA","NDX","S&P 500"],"mc":3405430000000.0,"p":458.57,"tp":637.94,"rc":1.23,"inc":142630000000.0,"bk":63.35,"ins":null,"roic":24.2},{"t":"NVDA","n":"NVIDIA Corp","ix":["DJIA","NDX","S&P 500"],"mc":3153970000000.0,"p":130.87,"tp":235.89,"rc":1.61,"inc":226260000000.0,"bk":9.48,"ins":3.78,"roic":74.23},{"t":"AMZN","n":"Amazon.com Inc","ix":["DJIA","NDX","S&P 500"],"mc":2760150000000.0,"p":255.26,"tp":328.71,"rc":1.26,"inc":134780000000.0,"bk":56.76,"ins":8.99,"roic":15.22},{"t":"META","n":"Meta Platforms Inc","ix":["NDX","S&P 500"],"mc":1663090000000.0,"p":650.6,"tp":844.19,"rc":1.26,"inc":75250000000.0,"bk":106.56,"ins":13.56,"roic":19.7},{"t":"AVGO","n":"Broadcom Inc","ix":["NDX","S&P 500"],"mc":1480880000000.0,"p":310.22,"tp":513.32,"rc":1.27,"inc":38270000000.0,"bk":20.88,"ins":1.89,"roic":24.39},{"t":"TSLA","n":"Tesla Inc","ix":["NDX","S&P 500"],"mc":1455090000000.0,"p":368.12,"tp":428.31,"rc":2.31,"inc":3220000000.0,"bk":22.59,"ins":28.55,"roic":3.12},{"t":"WMT","n":"Walmart Inc","ix":["DJIA","NDX","S&P 500"],"mc":995510000000.0,"p":125.72,"tp":138.64,"rc":1.51,"inc":20880000000.0,"bk":12.65,"ins":44.34,"roic":12.79},{"t":"MU","n":"Micron Technology Inc","ix":["NDX","S&P 500"],"mc":868620000000.0,"p":678.12,"tp":1562.23,"rc":1.27,"inc":84970000000.0,"bk":122.35,"ins":0.33,"roic":59.39},{"t":"AMD","n":"Advanced Micro Devices Inc","ix":["NDX","S&P 500"],"mc":703090000000.0,"p":428.69,"tp":648.52,"rc":1.39,"inc":7620000000.0,"bk":41.7,"ins":0.51,"roic":9.86},{"t":"COST","n":"Costco Wholesale Corp","ix":["NDX","S&P 500"],"mc":485990000000.0,"p":1096.73,"tp":1124.72,"rc":2.02,"inc":9230000000.0,"bk":80.77,"ins":0.12,"roic":21.23},{"t":"CSCO","n":"Cisco Systems Inc","ix":["DJIA","NDX","S&P 500"],"mc":436190000000.0,"p":110.64,"tp":130.33,"rc":1.7,"inc":14960000000.0,"bk":13.11,"ins":0.25,"roic":20.71},{"t":"PLTR","n":"Palantir Technologies Inc","ix":["NDX","S&P 500"],"mc":427830000000.0,"p":177.56,"tp":224.47,"rc":1.76,"inc":3670000000.0,"bk":4.66,"ins":8.05,"roic":32.04},{"t":"PANW","n":"Palo Alto Networks Inc","ix":["NDX","S&P 500"],"mc":373670000000.0,"p":455.14,"tp":424.13,"rc":1.64,"inc":455000000.0,"bk":35.0,"ins":0.95,"roic":1.55},{"t":"INTC","n":"Intel Corp","ix":["NDX","S&P 500"],"mc":295730000000.0,"p":55.64,"tp":89.12,"rc":2.4,"inc":-12030000000.0,"bk":21.64,"ins":13.98,"roic":-7.46},{"t":"AMGN","n":"AMGEN Inc","ix":["DJIA","NDX","S&P 500"],"mc":260320000000.0,"p":481.26,"tp":453.07,"rc":2.55,"inc":9390000000.0,"bk":26.53,"ins":0.23,"roic":14.24},{"t":"CRWD","n":"Crowdstrike Holdings Inc","ix":["NDX","S&P 500"],"mc":252980000000.0,"p":245.47,"tp":257.57,"rc":1.51,"inc":96630000.0,"bk":5.74,"ins":3.15,"roic":1.44},{"t":"TXN","n":"Texas Instruments Inc","ix":["NDX","S&P 500"],"mc":250660000000.0,"p":274.31,"tp":341.96,"rc":1.92,"inc":7070000000.0,"bk":20.99,"ins":0.32,"roic":22.04},{"t":"AMAT","n":"Applied Materials Inc","ix":["NDX","S&P 500"],"mc":247650000000.0,"p":312.06,"tp":558.81,"rc":1.3,"inc":10090000000.0,"bk":32.29,"ins":0.5,"roic":32.19},{"t":"NFLX","n":"Netflix Inc","ix":["NDX","S&P 500"],"mc":242190000000.0,"p":58.98,"tp":84.46,"rc":1.88,"inc":14770000000.0,"bk":7.13,"ins":null,"roic":33.74},{"t":"LIN","n":"Linde Plc","ix":["NDX","S&P 500"],"mc":239710000000.0,"p":522.16,"tp":558.37,"rc":1.76,"inc":7010000000.0,"bk":85.87,"ins":0.67,"roic":11.68},{"t":"LRCX","n":"Lam Research Corp","ix":["NDX","S&P 500"],"mc":237870000000.0,"p":190.42,"tp":360.44,"rc":1.4,"inc":8449999999.999999,"bk":11.13,"ins":0.32,"roic":47.9},{"t":"GILD","n":"Gilead Sciences Inc","ix":["NDX","S&P 500"],"mc":215010000000.0,"p":173.35,"tp":177.6,"rc":1.71,"inc":-3860000000.0,"bk":10.51,"ins":0.16,"roic":-10.48}]};
+const BASE={date:"7 dic 2026",rows:[{"t":"AAPL","n":"Apple Inc","ix":["DJIA","NDX","S&P 500"],"mc":5078420000000.0,"p":349.46,"tp":349.49,"rc":2.2,"inc":132180000000.0,"bk":7.71,"ins":0.12,"roic":71.95,"op":true},{"t":"GOOGL","n":"Alphabet Inc","ix":["DJIA","NDX","S&P 500"],"mc":3517170000000.0,"p":287.75,"tp":388.98,"rc":1.33,"inc":235310000000.0,"bk":53.65,"ins":52.15,"roic":28.67,"op":true},{"t":"GOOG","n":"Alphabet Inc","ix":["NDX","S&P 500"],"mc":3471090000000.0,"p":283.98,"tp":389.21,"rc":1.34,"inc":235310000000.0,"bk":53.65,"ins":58.01,"roic":28.67,"op":true},{"t":"MSFT","n":"Microsoft Corp","ix":["DJIA","NDX","S&P 500"],"mc":3405430000000.0,"p":458.57,"tp":637.94,"rc":1.23,"inc":142630000000.0,"bk":63.35,"ins":null,"roic":24.2,"op":true},{"t":"NVDA","n":"NVIDIA Corp","ix":["DJIA","NDX","S&P 500"],"mc":3153970000000.0,"p":130.87,"tp":235.89,"rc":1.61,"inc":226260000000.0,"bk":9.48,"ins":3.78,"roic":74.23,"op":true},{"t":"AMZN","n":"Amazon.com Inc","ix":["DJIA","NDX","S&P 500"],"mc":2760150000000.0,"p":255.26,"tp":328.71,"rc":1.26,"inc":134780000000.0,"bk":56.76,"ins":8.99,"roic":15.22,"op":true},{"t":"META","n":"Meta Platforms Inc","ix":["NDX","S&P 500"],"mc":1663090000000.0,"p":650.6,"tp":844.19,"rc":1.26,"inc":75250000000.0,"bk":106.56,"ins":13.56,"roic":19.7,"op":true},{"t":"AVGO","n":"Broadcom Inc","ix":["NDX","S&P 500"],"mc":1480880000000.0,"p":310.22,"tp":513.32,"rc":1.27,"inc":38270000000.0,"bk":20.88,"ins":1.89,"roic":24.39,"op":true},{"t":"TSLA","n":"Tesla Inc","ix":["NDX","S&P 500"],"mc":1455090000000.0,"p":368.12,"tp":428.31,"rc":2.31,"inc":3220000000.0,"bk":22.59,"ins":28.55,"roic":3.12,"op":true},{"t":"WMT","n":"Walmart Inc","ix":["DJIA","NDX","S&P 500"],"mc":995510000000.0,"p":125.72,"tp":138.64,"rc":1.51,"inc":20880000000.0,"bk":12.65,"ins":44.34,"roic":12.79,"op":true},{"t":"MU","n":"Micron Technology Inc","ix":["NDX","S&P 500"],"mc":868620000000.0,"p":678.12,"tp":1562.23,"rc":1.27,"inc":84970000000.0,"bk":122.35,"ins":0.33,"roic":59.39,"op":true},{"t":"AMD","n":"Advanced Micro Devices Inc","ix":["NDX","S&P 500"],"mc":703090000000.0,"p":428.69,"tp":648.52,"rc":1.39,"inc":7620000000.0,"bk":41.7,"ins":0.51,"roic":9.86,"op":true},{"t":"COST","n":"Costco Wholesale Corp","ix":["NDX","S&P 500"],"mc":485990000000.0,"p":1096.73,"tp":1124.72,"rc":2.02,"inc":9230000000.0,"bk":80.77,"ins":0.12,"roic":21.23,"op":true},{"t":"CSCO","n":"Cisco Systems Inc","ix":["DJIA","NDX","S&P 500"],"mc":436190000000.0,"p":110.64,"tp":130.33,"rc":1.7,"inc":14960000000.0,"bk":13.11,"ins":0.25,"roic":20.71,"op":true},{"t":"PLTR","n":"Palantir Technologies Inc","ix":["NDX","S&P 500"],"mc":427830000000.0,"p":177.56,"tp":224.47,"rc":1.76,"inc":3670000000.0,"bk":4.66,"ins":8.05,"roic":32.04,"op":true},{"t":"PANW","n":"Palo Alto Networks Inc","ix":["NDX","S&P 500"],"mc":373670000000.0,"p":455.14,"tp":424.13,"rc":1.64,"inc":455000000.0,"bk":35.0,"ins":0.95,"roic":1.55,"op":true},{"t":"INTC","n":"Intel Corp","ix":["NDX","S&P 500"],"mc":295730000000.0,"p":55.64,"tp":89.12,"rc":2.4,"inc":-12030000000.0,"bk":21.64,"ins":13.98,"roic":-7.46,"op":true},{"t":"AMGN","n":"AMGEN Inc","ix":["DJIA","NDX","S&P 500"],"mc":260320000000.0,"p":481.26,"tp":453.07,"rc":2.55,"inc":9390000000.0,"bk":26.53,"ins":0.23,"roic":14.24,"op":true},{"t":"CRWD","n":"Crowdstrike Holdings Inc","ix":["NDX","S&P 500"],"mc":252980000000.0,"p":245.47,"tp":257.57,"rc":1.51,"inc":96630000.0,"bk":5.74,"ins":3.15,"roic":1.44,"op":true},{"t":"TXN","n":"Texas Instruments Inc","ix":["NDX","S&P 500"],"mc":250660000000.0,"p":274.31,"tp":341.96,"rc":1.92,"inc":7070000000.0,"bk":20.99,"ins":0.32,"roic":22.04,"op":true},{"t":"AMAT","n":"Applied Materials Inc","ix":["NDX","S&P 500"],"mc":247650000000.0,"p":312.06,"tp":558.81,"rc":1.3,"inc":10090000000.0,"bk":32.29,"ins":0.5,"roic":32.19,"op":true},{"t":"NFLX","n":"Netflix Inc","ix":["NDX","S&P 500"],"mc":242190000000.0,"p":58.98,"tp":84.46,"rc":1.88,"inc":14770000000.0,"bk":7.13,"ins":null,"roic":33.74,"op":true},{"t":"LIN","n":"Linde Plc","ix":["NDX","S&P 500"],"mc":239710000000.0,"p":522.16,"tp":558.37,"rc":1.76,"inc":7010000000.0,"bk":85.87,"ins":0.67,"roic":11.68,"op":true},{"t":"LRCX","n":"Lam Research Corp","ix":["NDX","S&P 500"],"mc":237870000000.0,"p":190.42,"tp":360.44,"rc":1.4,"inc":8449999999.999999,"bk":11.13,"ins":0.32,"roic":47.9,"op":true},{"t":"GILD","n":"Gilead Sciences Inc","ix":["NDX","S&P 500"],"mc":215010000000.0,"p":173.35,"tp":177.6,"rc":1.71,"inc":-3860000000.0,"bk":10.51,"ins":0.16,"roic":-10.48,"op":true}]};
 const DEF={sUp:40,sRc:1.5,oUp:20,oRc:2,inc:true,ix:""};
 const $=id=>document.getElementById(id);
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -211,9 +231,19 @@ function render(){
   $("critTxt").textContent=`· súper ≥ ${crit.sUp} % y Recom ≤ ${dec(crit.sRc,1)} · oferta ≥ ${crit.oUp} % y Recom ≤ ${dec(crit.oRc,1)}`;
   for(const k of["sUp","sRc","oUp","oRc"]){$(k).value=crit[k];$("v"+k).textContent=k.endsWith("Up")?crit[k]+" %":dec(crit[k],1);}
   $("inc").checked=crit.inc;
+  renderOpt();
   document.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
   document.querySelectorAll("[data-ix]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ix===crit.ix));
 }
+let osort=store.get("ofertas.osort")||"mc";
+function renderOpt(){
+  const rows=data.rows.slice().sort((a,b)=>osort==="t"?a.t.localeCompare(b.t):osort==="rc"?((a.rc??9)-(b.rc??9)):((b.mc??0)-(a.mc??0)));
+  $("otb").innerHTML=rows.map(r=>`<tr><td class="tk"><b>${esc(r.t)}</b><span class="ixm">${esc((r.ix||[]).join(", ")||"—")}</span></td><td class="ix ixc">${esc((r.ix||[]).join(", ")||"—")}</td><td class="r">${big(r.mc)}</td><td>${r.op==null?'<span class="no">—</span>':r.op?'<span class="yes">Sí</span>':'<span class="no">No</span>'}</td><td class="r">${dec(r.rc)}</td><td class="r">${usd(r.tp)}</td></tr>`).join("");
+  $("oOp").textContent=rows.filter(r=>r.op).length;$("oRcN").textContent=rows.filter(r=>r.rc!=null&&r.rc<=2).length;$("oDj").textContent=rows.filter(r=>(r.ix||[]).includes("DJIA")).length;
+  $("ofoot").textContent=`Datos de Finviz del ${data.date}. Opcionable según el campo Option/Short de Finviz.`;
+  document.querySelectorAll("[data-os]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.os===osort));
+}
+document.querySelectorAll("[data-os]").forEach(b=>b.addEventListener("click",()=>{osort=b.dataset.os;store.set("ofertas.osort",osort);renderOpt();}));
 function save(){store.set("ofertas.crit",crit);render();}
 for(const k of["sUp","sRc","oUp","oRc"])$(k).addEventListener("input",e=>{crit[k]=+e.target.value;if(k==="sUp"&&crit.sUp<crit.oUp)crit.oUp=crit.sUp;if(k==="oUp"&&crit.oUp>crit.sUp)crit.sUp=crit.oUp;if(k==="sRc"&&crit.sRc>crit.oRc)crit.oRc=crit.sRc;if(k==="oRc"&&crit.oRc<crit.sRc)crit.sRc=crit.oRc;save();});
 $("inc").addEventListener("change",e=>{crit.inc=e.target.checked;save();});
@@ -228,7 +258,7 @@ function parseCSV(txt){
   const need=["Ticker","Price","Target Price","Recom"];for(const n of need)if(col(n)<0)throw new Error("Falta la columna "+n);
   const old=Object.fromEntries(data.rows.map(r=>[r.t,r]));
   return lines.filter(l=>l[col("Ticker")]).map(l=>{const g=n=>col(n)<0?"":l[col(n)];const t=g("Ticker").toUpperCase();
-    return{t,n:old[t]?.n||BASE.rows.find(r=>r.t===t)?.n||t,ix:g("Index")?g("Index").split(/,\s*/).filter(x=>x&&x!=="RUI"):(old[t]?.ix||[]),mc:num(g("Market Cap")),p:num(g("Price")),tp:num(g("Target Price")),rc:num(g("Recom")),inc:num(g("Income")),bk:num(g("Book/sh")),ins:num(g("Insider Own")),roic:num(g("ROIC"))};});
+    return{t,n:old[t]?.n||BASE.rows.find(r=>r.t===t)?.n||t,ix:g("Index")?g("Index").split(/,\s*/).filter(x=>x&&x!=="RUI"):(old[t]?.ix||[]),mc:num(g("Market Cap")),p:num(g("Price")),tp:num(g("Target Price")),rc:num(g("Recom")),inc:num(g("Income")),bk:num(g("Book/sh")),ins:num(g("Insider Own")),roic:num(g("ROIC")),op:g("Option/Short")?/^yes/i.test(g("Option/Short")):(old[t]?.op??null)};});
 }
 $("load").addEventListener("click",()=>{try{const rows=parseCSV($("csv").value);if(!rows.length)throw new Error("No hay filas");const d=new Date();data={date:d.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"}),rows};store.set("ofertas.data",data);$("msg").textContent=`Cargados ${rows.length} tickers.`;render();}catch(e){$("msg").textContent="No se pudo leer: "+e.message;}});
 $("orig").addEventListener("click",()=>{data=BASE;store.del("ofertas.data");$("msg").textContent="Datos originales restaurados.";render();});

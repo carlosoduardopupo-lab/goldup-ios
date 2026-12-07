@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ofertas de compra</title>
-<meta name="claude:search" content="Escáner de oportunidades de compra para una lista de 25 acciones grandes de EE. UU. Clasifica cada acción como súper oferta, oferta o sin oferta según el potencial hasta el precio objetivo de los analistas, la recomendación media y el beneficio. Cada fila muestra el precio actual frente al objetivo como una barra, con umbrales ajustables y ficha desplegable por acción. Tiene dos pestañas abajo, Acciones y Opciones; la de opciones está pendiente de definir. Parecido a un screener de acciones tipo Finviz en formato móvil.">
+<meta name="claude:search" content="Escáner de oportunidades de compra para una lista de 25 acciones grandes de EE. UU. Clasifica cada acción como súper oferta, oferta o sin oferta según el potencial hasta el precio objetivo de los analistas, la recomendación media y el beneficio. Cada fila muestra el precio actual frente al objetivo como una barra, con umbrales ajustables y ficha desplegable por acción. Tiene dos pestañas abajo: Acciones, y Opciones con una tabla de índice, capitalización, si es opcionable, recomendación y precio objetivo. Parecido a un screener de acciones tipo Finviz en formato móvil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -86,10 +86,21 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 .nav a[aria-current=page] svg{color:#2f9e64}
 .nav a:focus-visible{outline:3px solid #2f9e64;outline-offset:-3px}
 [hidden]{display:none!important}
+.scroll{overflow-x:auto;margin:6px 0 0}
+.ot{width:100%;border-collapse:collapse;border-top:2px solid var(--ink);font-variant-numeric:tabular-nums}
+.ot th{text-align:left;font:600 13px Inter,sans-serif;color:var(--mute);padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ot td{padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ot .r{text-align:right}
+.ot td.tk{font-size:16px}
+.ot .yes{background:var(--mint);color:#0b0b0b;font:600 12.5px Inter,sans-serif;padding:2px 8px;border-radius:4px}
+.ot .no{color:var(--mute);font-size:13px}
+.ot .ix{font-size:13px;color:var(--mute)}
+.ixm,.sm{display:none}
+.ixm{font:400 12px Inter,sans-serif;color:var(--mute);white-space:normal}
 .soon{padding:40px 0 60px;max-width:60ch}
 .soon h2{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
 .soon p{color:var(--mute);margin:0}
-@media(max-width:600px){#critTxt{display:none}.count{padding:10px}.count span{font-size:13px}.row>button{grid-template-columns:6.6em minmax(0,1fr) 4.9em;gap:4px 10px}.pz span+span{display:none}.up{font-size:18px}.tk{font-size:17px}}
+@media(max-width:600px){.ixc,.lg{display:none}.ixm,.sm{display:block}.ot th,.ot td{padding:8px 5px;font-size:13px}.ot td.tk{font-size:14px}#critTxt{display:none}.count{padding:10px}.count span{font-size:13px}.row>button{grid-template-columns:6.6em minmax(0,1fr) 4.9em;gap:4px 10px}.pz span+span{display:none}.up{font-size:18px}.tk{font-size:17px}}
 @media(prefers-reduced-motion:no-preference){.gap{transition:width .35s ease,left .35s ease}}
 </style>
 </head>
@@ -133,7 +144,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
   <p class="foot" id="foot"></p>
   <details class="paste">
     <summary>Actualizar datos (pegar CSV de Finviz)</summary>
-    <p style="font-size:14px;margin:0 0 8px">Columnas: Ticker, Index, Market Cap, Recom, Income, Price, Target Price, Book/sh, Insider Own, ROIC. Los cambios solo se guardan en este navegador.</p>
+    <p style="font-size:14px;margin:0 0 8px">Columnas: Ticker, Index, Market Cap, Recom, Income, Price, Target Price, Book/sh, Insider Own, ROIC, Option/Short. Los cambios solo se guardan en este navegador.</p>
     <textarea id="csv" spellcheck="false" placeholder="Ticker,Index,Market Cap,Recom,Income,Price,Target Price,Book/sh,Insider Own,ROIC"></textarea>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="reset" id="load">Cargar datos</button><button class="reset" id="orig">Volver a los datos originales</button></div>
     <p class="msg" id="msg" role="status"></p>
@@ -141,8 +152,17 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 </main>
 </section>
 <section id="v-opciones" hidden>
-  <header class="top"><div class="wrap"><h1>Opciones</h1><p class="sub" style="margin:0">Esta pestaña tendrá su propio análisis, distinto del de acciones.</p></div></header>
-  <main class="wrap"><div class="soon"><h2>Pendiente de definir</h2><p>Aún no hay criterios para opciones. Cuando estén definidos, aquí aparecerán las oportunidades de opciones de los mismos 25 tickers.</p></div></main>
+  <header class="top"><div class="wrap"><h1>Opciones</h1><p class="sub">Index, Market Cap, si es opcionable, Recom y Target Price de cada ticker.</p>
+    <div class="counts"><div class="count s"><b id="oOp">0</b><span>Opcionables</span></div><div class="count"><b id="oRcN">0</b><span>Recom ≤ 2</span></div><div class="count"><b id="oDj">0</b><span>En el DJIA</span></div></div></div></header>
+  <main class="wrap">
+    <div class="tabs" role="group" aria-label="Ordenar por"><span style="font-size:14px;color:var(--mute);align-self:center">Ordenar:</span>
+      <button class="tab" id="os-mc" data-os="mc" aria-pressed="true">Market Cap</button>
+      <button class="tab" id="os-rc" data-os="rc" aria-pressed="false">Recom</button>
+      <button class="tab" id="os-t" data-os="t" aria-pressed="false">Ticker</button>
+    </div>
+    <div class="scroll"><table class="ot"><thead><tr><th>Ticker</th><th class="ixc">Index</th><th class="r">Market Cap</th><th><span class="lg">Opcionable</span><span class="sm">Opc.</span></th><th class="r">Recom</th><th class="r">Target Price</th></tr></thead><tbody id="otb"></tbody></table></div>
+    <p class="foot" id="ofoot"></p>
+  </main>
 </section>
 <nav class="nav" aria-label="Secciones">
   <a href="#acciones" id="nav-acciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Acciones</a>
@@ -211,9 +231,19 @@ function render(){
   $("critTxt").textContent=`· súper ≥ ${crit.sUp} % y Recom ≤ ${dec(crit.sRc,1)} · oferta ≥ ${crit.oUp} % y Recom ≤ ${dec(crit.oRc,1)}`;
   for(const k of["sUp","sRc","oUp","oRc"]){$(k).value=crit[k];$("v"+k).textContent=k.endsWith("Up")?crit[k]+" %":dec(crit[k],1);}
   $("inc").checked=crit.inc;
+  renderOpt();
   document.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
   document.querySelectorAll("[data-ix]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ix===crit.ix));
 }
+let osort=store.get("ofertas.osort")||"mc";
+function renderOpt(){
+  const rows=data.rows.slice().sort((a,b)=>osort==="t"?a.t.localeCompare(b.t):osort==="rc"?((a.rc??9)-(b.rc??9)):((b.mc??0)-(a.mc??0)));
+  $("otb").innerHTML=rows.map(r=>`<tr><td class="tk"><b>${esc(r.t)}</b><span class="ixm">${esc((r.ix||[]).join(", ")||"—")}</span></td><td class="ix ixc">${esc((r.ix||[]).join(", ")||"—")}</td><td class="r">${big(r.mc)}</td><td>${r.op==null?'<span class="no">—</span>':r.op?'<span class="yes">Sí</span>':'<span class="no">No</span>'}</td><td class="r">${dec(r.rc)}</td><td class="r">${usd(r.tp)}</td></tr>`).join("");
+  $("oOp").textContent=rows.filter(r=>r.op).length;$("oRcN").textContent=rows.filter(r=>r.rc!=null&&r.rc<=2).length;$("oDj").textContent=rows.filter(r=>(r.ix||[]).includes("DJIA")).length;
+  $("ofoot").textContent=`Datos de Finviz del ${data.date}. Opcionable según el campo Option/Short de Finviz.`;
+  document.querySelectorAll("[data-os]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.os===osort));
+}
+document.querySelectorAll("[data-os]").forEach(b=>b.addEventListener("click",()=>{osort=b.dataset.os;store.set("ofertas.osort",osort);renderOpt();}));
 function save(){store.set("ofertas.crit",crit);render();}
 for(const k of["sUp","sRc","oUp","oRc"])$(k).addEventListener("input",e=>{crit[k]=+e.target.value;if(k==="sUp"&&crit.sUp<crit.oUp)crit.oUp=crit.sUp;if(k==="oUp"&&crit.oUp>crit.sUp)crit.sUp=crit.oUp;if(k==="sRc"&&crit.sRc>crit.oRc)crit.oRc=crit.sRc;if(k==="oRc"&&crit.oRc<crit.sRc)crit.sRc=crit.oRc;save();});
 $("inc").addEventListener("change",e=>{crit.inc=e.target.checked;save();});
@@ -228,7 +258,7 @@ function parseCSV(txt){
   const need=["Ticker","Price","Target Price","Recom"];for(const n of need)if(col(n)<0)throw new Error("Falta la columna "+n);
   const old=Object.fromEntries(data.rows.map(r=>[r.t,r]));
   return lines.filter(l=>l[col("Ticker")]).map(l=>{const g=n=>col(n)<0?"":l[col(n)];const t=g("Ticker").toUpperCase();
-    return{t,n:old[t]?.n||BASE.rows.find(r=>r.t===t)?.n||t,ix:g("Index")?g("Index").split(/,\s*/).filter(x=>x&&x!=="RUI"):(old[t]?.ix||[]),mc:num(g("Market Cap")),p:num(g("Price")),tp:num(g("Target Price")),rc:num(g("Recom")),inc:num(g("Income")),bk:num(g("Book/sh")),ins:num(g("Insider Own")),roic:num(g("ROIC"))};});
+    return{t,n:old[t]?.n||BASE.rows.find(r=>r.t===t)?.n||t,ix:g("Index")?g("Index").split(/,\s*/).filter(x=>x&&x!=="RUI"):(old[t]?.ix||[]),mc:num(g("Market Cap")),p:num(g("Price")),tp:num(g("Target Price")),rc:num(g("Recom")),inc:num(g("Income")),bk:num(g("Book/sh")),ins:num(g("Insider Own")),roic:num(g("ROIC")),op:g("Option/Short")?/^yes/i.test(g("Option/Short")):(old[t]?.op??null)};});
 }
 $("load").addEventListener("click",()=>{try{const rows=parseCSV($("csv").value);if(!rows.length)throw new Error("No hay filas");const d=new Date();data={date:d.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"}),rows};store.set("ofertas.data",data);$("msg").textContent=`Cargados ${rows.length} tickers.`;render();}catch(e){$("msg").textContent="No se pudo leer: "+e.message;}});
 $("orig").addEventListener("click",()=>{data=BASE;store.del("ofertas.data");$("msg").textContent="Datos originales restaurados.";render();});

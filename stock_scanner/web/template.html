@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ofertas de compra</title>
+<meta name="claude:search" content="Escáner de oportunidades de compra para una lista de 25 acciones grandes de EE. UU. Clasifica cada acción como súper oferta, oferta o sin oferta según el potencial hasta el precio objetivo de los analistas, la recomendación media y el beneficio. Cada fila muestra el precio actual frente al objetivo como una barra, con umbrales ajustables y ficha desplegable por acción. Parecido a un screener de acciones tipo Finviz en formato móvil.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool, dense and exact like a newspaper markets page
+   IDEA a supermarket shelf of price tags: each stock carries its price, the analysts' target and a sale tag
+   PICTURE the ranked list itself: per row a track from today's price to the target, the gap is the discount
+   COLOUR white / black, mint #b8f5d0 field for súper oferta, pale mint for oferta; night black with mint ink
+   TYPE Space Grotesk 700 for figures and title + Inter for text
+   LAYOUT laptop: mint summary band, controls row, list up to 1000px; phone: title, counts, tabs, list, criteria folded */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--mint:#b8f5d0;--mint2:light-dark(#e6fbee,#12261b);--minti:light-dark(#0b0b0b,#b8f5d0);--panel:light-dark(#f6f6f6,#151515);--neg:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(16px,4vw)}
+.top{background:var(--mint);color:#0b0b0b;padding:28px 0 22px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.sub{margin:0 0 18px;font-size:15px;max-width:60ch}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.count{background:#fff;border-radius:10px;padding:12px 14px;border:1px solid #0b0b0b}
+.count b{display:block;font:700 clamp(28px,5vw,40px)/1 "Space Grotesk",sans-serif}
+.count span{font-size:14px}
+.count.s{background:#0b0b0b;color:var(--mint)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 8px}
+.tab{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2f9e64;outline-offset:2px}
+.crit{background:var(--panel);border-radius:12px;margin:10px 0 14px;padding:0 14px}
+.crit summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;gap:8px}
+.crit .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 20px;padding:4px 0 16px}
+.f label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.f label b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:#2f9e64}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:#2f9e64}
+.ixs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.reset{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:4px 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.row{border-bottom:1px solid var(--line)}
+.row>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.6em;gap:4px 14px;align-items:center;width:100%;padding:12px 6px;cursor:pointer}
+.row>button:hover{background:var(--panel)}
+.row.s{background:color-mix(in srgb,var(--mint) 38%,var(--bg))}
+.row.o{background:var(--mint2)}
+.tk{font:700 18px/1.1 "Space Grotesk",sans-serif}
+.nm{display:block;font:400 12.5px/1.3 Inter,sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font:600 12.5px Inter,sans-serif;padding:2px 8px;border-radius:4px;margin-top:4px;white-space:nowrap}
+.tag.s{background:#0b0b0b;color:var(--mint)}
+.tag.o{background:var(--mint);color:#0b0b0b}
+.tag.n{border:1px solid var(--line);color:var(--mute)}
+.trk{position:relative;height:30px}
+.trk .base{position:absolute;left:0;right:0;top:14px;height:2px;background:var(--line)}
+.trk .gap{position:absolute;top:10px;height:10px;border-radius:5px;background:#2f9e64}
+.trk .gap.neg{background:var(--neg)}
+.trk .dot{position:absolute;top:8px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink);border:2px solid var(--bg)}
+.trk .tgt{position:absolute;top:6px;width:3px;height:18px;margin-left:-1px;background:var(--ink)}
+.pz{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.up{text-align:right;font:700 20px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up small{display:block;font:400 12.5px Inter,sans-serif;color:var(--mute);margin-top:4px}
+.up.neg{color:var(--neg)}
+.det{display:none;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px 16px;padding:4px 6px 16px}
+.row.open .det{display:grid}
+.det div{font-size:13px;color:var(--mute)}
+.det b{display:block;font:600 16px Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.why{grid-column:1/-1;font-size:13.5px;color:var(--ink)!important}
+.empty{padding:28px 6px;color:var(--mute)}
+.foot{font-size:13px;color:var(--mute);margin:18px 0 8px}
+.paste{background:var(--panel);border-radius:12px;padding:0 14px;margin:0 0 40px}
+.paste summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+textarea{width:100%;min-height:140px;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink)}
+.msg{font-size:14px;margin:8px 0 14px;min-height:1.4em}
+@media(max-width:600px){.row>button{grid-template-columns:4.6em minmax(0,1fr) 4.8em;gap:4px 10px}.up{font-size:18px}.tk{font-size:17px}}
+@media(prefers-reduced-motion:no-preference){.gap{transition:width .35s ease,left .35s ease}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1 id="title">Oportunidades de compra</h1>
+    <p class="sub" id="sub">Acciones cuyo precio está por debajo del objetivo de los analistas, con recomendación de compra y beneficio positivo.</p>
+    <div class="counts">
+      <div class="count s"><b id="cS">0</b><span>Súper oferta</span></div>
+      <div class="count"><b id="cO">0</b><span>Oferta</span></div>
+      <div class="count"><b id="cN">0</b><span>Sin oferta</span></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="tabs" role="group" aria-label="Mostrar">
+    <button class="tab" id="tab-deals" aria-pressed="true" data-v="deals">Ofertas</button>
+    <button class="tab" id="tab-s" aria-pressed="false" data-v="s">Solo súper oferta</button>
+    <button class="tab" id="tab-all" aria-pressed="false" data-v="all">Las 25</button>
+  </div>
+  <details class="crit" id="crit">
+    <summary>Criterios <span id="critTxt" style="font-weight:400;color:var(--mute);font-size:14px"></span></summary>
+    <div class="g">
+      <div class="f"><label for="sUp">Súper oferta: potencial mínimo <b id="vsUp"></b></label><input type="range" id="sUp" min="10" max="100" step="5"></div>
+      <div class="f"><label for="sRc">Súper oferta: Recom máxima <b id="vsRc"></b></label><input type="range" id="sRc" min="1" max="3" step="0.1"></div>
+      <div class="f"><label for="oUp">Oferta: potencial mínimo <b id="voUp"></b></label><input type="range" id="oUp" min="0" max="60" step="5"></div>
+      <div class="f"><label for="oRc">Oferta: Recom máxima <b id="voRc"></b></label><input type="range" id="oRc" min="1" max="3.5" step="0.1"></div>
+      <label class="chk"><input type="checkbox" id="inc"> Exigir beneficio (Income) positivo</label>
+      <div class="ixs" role="group" aria-label="Índice"><span style="font-size:14px;color:var(--mute)">Índice:</span>
+        <button class="tab" id="ix-all" data-ix="" aria-pressed="true">Todos</button>
+        <button class="tab" id="ix-dj" data-ix="DJIA" aria-pressed="false">DJIA</button>
+        <button class="tab" id="ix-sp" data-ix="S&amp;P 500" aria-pressed="false">S&amp;P 500</button>
+      </div>
+      <div><button class="reset" id="reset">Restablecer criterios</button></div>
+    </div>
+  </details>
+  <div class="legend"><span><i style="background:var(--ink)"></i>Precio actual</span><span><i style="background:#2f9e64;border-radius:2px"></i>Recorrido hasta el precio objetivo</span><span>Recom: 1 compra fuerte · 5 venta</span></div>
+  <ol class="list" id="list"></ol>
+  <p class="foot" id="foot"></p>
+  <details class="paste">
+    <summary>Actualizar datos (pegar CSV de Finviz)</summary>
+    <p style="font-size:14px;margin:0 0 8px">Columnas: Ticker, Index, Market Cap, Recom, Income, Price, Target Price, Book/sh, Insider Own, ROIC. Los cambios solo se guardan en este navegador.</p>
+    <textarea id="csv" spellcheck="false" placeholder="Ticker,Index,Market Cap,Recom,Income,Price,Target Price,Book/sh,Insider Own,ROIC"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="reset" id="load">Cargar datos</button><button class="reset" id="orig">Volver a los datos originales</button></div>
+    <p class="msg" id="msg" role="status"></p>
+  </details>
+</main>
+<script>
+{
+const BASE={date:"7 dic 2026",rows:__DATA__};
+const DEF={sUp:40,sRc:1.5,oUp:20,oRc:2,inc:true,ix:""};
+const $=id=>document.getElementById(id);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let crit=Object.assign({},DEF,store.get("ofertas.crit")||{});
+let view=store.get("ofertas.view")||"deals";
+let data=store.get("ofertas.data")||BASE;
+const open=new Set();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const big=v=>v==null?"—":(Math.abs(v)>=1e12?(v/1e12).toFixed(2)+" T":Math.abs(v)>=1e9?(v/1e9).toFixed(1)+" B":(v/1e6).toFixed(0)+" M")+" $";
+const usd=v=>v==null?"—":"$"+v.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=(v,d=1)=>v==null?"—":v.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d})+" %";
+const dec=(v,d=2)=>v==null?"—":v.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});
+function classify(r){
+  r.upv=r.p&&r.tp?(r.tp/r.p-1)*100:null;
+  const okInc=!crit.inc||(r.inc!=null&&r.inc>0);
+  if(r.upv==null||r.rc==null||!okInc)return"n";
+  if(r.upv>=crit.sUp&&r.rc<=crit.sRc)return"s";
+  if(r.upv>=crit.oUp&&r.rc<=crit.oRc)return"o";
+  return"n";
+}
+function why(r){
+  const out=[];
+  if(crit.inc&&!(r.inc>0))out.push("beneficio negativo");
+  if(r.upv!=null&&r.upv<crit.oUp)out.push(r.upv<0?"cotiza por encima del objetivo":"potencial menor del "+crit.oUp+" %");
+  if(r.rc!=null&&r.rc>crit.oRc)out.push("Recom "+dec(r.rc)+" (más débil que "+dec(crit.oRc,1)+")");
+  if(r.cls==="o"){if(r.upv<crit.sUp)out.push("le falta potencial para súper oferta ("+crit.sUp+" %)");if(r.rc>crit.sRc)out.push("Recom por encima de "+dec(crit.sRc,1)+" para súper oferta");}
+  return r.cls==="s"?"Cumple todos los criterios de súper oferta.":(r.cls==="o"?"Oferta. ":"Sin oferta: ")+out.join("; ")+".";
+}
+function render(){
+  const rows=data.rows.map(r=>Object.assign({},r)).filter(r=>!crit.ix||(r.ix||[]).includes(crit.ix));
+  rows.forEach(r=>r.cls=classify(r));
+  rows.sort((a,b)=>("son".indexOf(a.cls)-"son".indexOf(b.cls))||((b.upv??-999)-(a.upv??-999)));
+  const n={s:0,o:0,n:0};rows.forEach(r=>n[r.cls]++);
+  $("cS").textContent=n.s;$("cO").textContent=n.o;$("cN").textContent=n.n;
+  const shown=rows.filter(r=>view==="all"||(view==="s"?r.cls==="s":r.cls!=="n"));
+  const max=Math.max(60,...rows.map(r=>Math.abs(r.upv||0)));
+  const tags={s:"Súper oferta",o:"Oferta",n:"Sin oferta"};
+  $("list").innerHTML=shown.length?shown.map(r=>{
+    const u=r.upv??0,neg=u<0;
+    const pPos=neg?Math.abs(u)/max*100:0,tPos=neg?0:u/max*100;
+    const pb=r.bk?r.p/r.bk:null;
+    return `<li class="row ${r.cls}${open.has(r.t)?" open":""}"><button aria-expanded="${open.has(r.t)}" data-t="${esc(r.t)}">
+      <div><span class="tk">${esc(r.t)}</span><span class="nm">${esc(r.n)}</span><span class="tag ${r.cls}">${tags[r.cls]}</span></div>
+      <div><div class="trk"><div class="base"></div><div class="gap${neg?" neg":""}" style="left:${Math.min(pPos,tPos)}%;width:${Math.abs(pPos-tPos)}%"></div><div class="tgt" style="left:${tPos}%"></div><div class="dot" style="left:${pPos}%"></div></div>
+      <div class="pz"><span>${usd(r.p)}</span><span>objetivo ${usd(r.tp)}</span></div></div>
+      <div class="up${neg?" neg":""}">${u>0?"+":""}${pct(r.upv)}<small>Recom ${dec(r.rc)}</small></div>
+    </button><div class="det">
+      <div class="why">${esc(why(r))}</div>
+      <div>Índices<b>${esc((r.ix||[]).join(", ")||"—")}</b></div>
+      <div>Market Cap<b>${big(r.mc)}</b></div>
+      <div>Income (12 m)<b>${big(r.inc)}</b></div>
+      <div>Book/sh<b>${usd(r.bk)}</b></div>
+      <div>Precio / libros<b>${pb==null?"—":dec(pb,1)+"×"}</b></div>
+      <div>Insider Own<b>${pct(r.ins,2)}</b></div>
+      <div>ROIC<b>${pct(r.roic,1)}</b></div>
+    </div></li>`}).join(""):`<li class="empty">Ninguna acción cumple estos criterios. Prueba a bajar el potencial mínimo o subir la Recom máxima.</li>`;
+  $("foot").textContent=`Datos de Finviz del ${data.date}, ${data.rows.length} tickers. Potencial = precio objetivo medio de los analistas ÷ precio actual − 1. Es un filtro, no una recomendación de inversión.`;
+  $("critTxt").textContent=`· súper ≥ ${crit.sUp} % y Recom ≤ ${dec(crit.sRc,1)} · oferta ≥ ${crit.oUp} % y Recom ≤ ${dec(crit.oRc,1)}`;
+  for(const k of["sUp","sRc","oUp","oRc"]){$(k).value=crit[k];$("v"+k).textContent=k.endsWith("Up")?crit[k]+" %":dec(crit[k],1);}
+  $("inc").checked=crit.inc;
+  document.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
+  document.querySelectorAll("[data-ix]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ix===crit.ix));
+}
+function save(){store.set("ofertas.crit",crit);render();}
+for(const k of["sUp","sRc","oUp","oRc"])$(k).addEventListener("input",e=>{crit[k]=+e.target.value;if(k==="sUp"&&crit.sUp<crit.oUp)crit.oUp=crit.sUp;if(k==="oUp"&&crit.oUp>crit.sUp)crit.sUp=crit.oUp;if(k==="sRc"&&crit.sRc>crit.oRc)crit.oRc=crit.sRc;if(k==="oRc"&&crit.oRc<crit.sRc)crit.sRc=crit.oRc;save();});
+$("inc").addEventListener("change",e=>{crit.inc=e.target.checked;save();});
+document.querySelectorAll("[data-ix]").forEach(b=>b.addEventListener("click",()=>{crit.ix=b.dataset.ix;save();}));
+document.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.v;store.set("ofertas.view",view);render();}));
+$("reset").addEventListener("click",()=>{crit=Object.assign({},DEF);save();});
+$("list").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;const t=b.dataset.t;open.has(t)?open.delete(t):open.add(t);render();});
+const num=s=>{s=String(s||"").replace(/,/g,"").trim();const m=s.match(/^(-?[\d.]+)\s*([BMK%]?)/);if(!m)return null;return +m[1]*({B:1e9,M:1e6,K:1e3}[m[2]]||1);};
+function parseCSV(txt){
+  const lines=txt.trim().split(/\r?\n/).map(l=>{const o=[];let c="",q=false;for(const ch of l){if(ch==='"')q=!q;else if((ch===","||ch==="\t")&&!q){o.push(c);c="";}else c+=ch;}o.push(c);return o.map(x=>x.trim());});
+  const h=lines.shift().map(x=>x.toLowerCase());const col=n=>h.indexOf(n.toLowerCase());
+  const need=["Ticker","Price","Target Price","Recom"];for(const n of need)if(col(n)<0)throw new Error("Falta la columna "+n);
+  const old=Object.fromEntries(data.rows.map(r=>[r.t,r]));
+  return lines.filter(l=>l[col("Ticker")]).map(l=>{const g=n=>col(n)<0?"":l[col(n)];const t=g("Ticker").toUpperCase();
+    return{t,n:old[t]?.n||BASE.rows.find(r=>r.t===t)?.n||t,ix:g("Index")?g("Index").split(/,\s*/).filter(x=>x&&x!=="RUI"):(old[t]?.ix||[]),mc:num(g("Market Cap")),p:num(g("Price")),tp:num(g("Target Price")),rc:num(g("Recom")),inc:num(g("Income")),bk:num(g("Book/sh")),ins:num(g("Insider Own")),roic:num(g("ROIC"))};});
+}
+$("load").addEventListener("click",()=>{try{const rows=parseCSV($("csv").value);if(!rows.length)throw new Error("No hay filas");const d=new Date();data={date:d.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"}),rows};store.set("ofertas.data",data);$("msg").textContent=`Cargados ${rows.length} tickers.`;render();}catch(e){$("msg").textContent="No se pudo leer: "+e.message;}});
+$("orig").addEventListener("click",()=>{data=BASE;store.del("ofertas.data");$("msg").textContent="Datos originales restaurados.";render();});
+render();
+}
+</script>
+</body>
+</html>
